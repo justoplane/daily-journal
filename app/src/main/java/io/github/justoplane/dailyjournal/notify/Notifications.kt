@@ -19,8 +19,12 @@ import java.time.LocalDate
 
 object Notifications {
     const val CHANNEL_REMINDER = "reminder"
-    const val CHANNEL_RECORDING = "recording"
-    const val CHANNEL_STATUS = "status"
+    // v2: the original low-importance channels counted as "silent", which Android hides on the
+    // lock screen and collapses in the shade (hiding the Stop button). An app can't raise a
+    // channel's importance after creation, hence new IDs.
+    const val CHANNEL_RECORDING = "recording_v2"
+    const val CHANNEL_STATUS = "status_v2"
+    private val OBSOLETE_CHANNELS = listOf("recording", "status")
 
     const val ID_REMINDER = 1
     const val ID_RECORDING = 2
@@ -35,19 +39,27 @@ object Notifications {
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
+        OBSOLETE_CHANNELS.forEach(nm::deleteNotificationChannel)
         nm.createNotificationChannels(
             listOf(
                 NotificationChannel(CHANNEL_REMINDER, "Daily reminder", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = "The daily \"Time to journal\" reminder"
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 },
-                NotificationChannel(CHANNEL_RECORDING, "Recording", NotificationManager.IMPORTANCE_LOW).apply {
+                // Default importance (visible on the lock screen, expanded with its Stop button)
+                // but with no sound or vibration.
+                NotificationChannel(CHANNEL_RECORDING, "Recording", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Shown while a journal entry is being recorded"
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    setSound(null, null)
+                    enableVibration(false)
                     setShowBadge(false)
                 },
-                NotificationChannel(CHANNEL_STATUS, "Status", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CHANNEL_STATUS, "Status", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Entry saved / added, and problems that need attention"
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    setSound(null, null)
+                    enableVibration(false)
                     setShowBadge(false)
                 },
             )
@@ -124,6 +136,8 @@ object Notifications {
             .setContentTitle("Recording…")
             .setContentText("Tap Stop when you're done.")
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setSilent(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -140,6 +154,7 @@ object Notifications {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .apply { if (text != null) setContentText(text) }
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setSilent(true)
             .setAutoCancel(true)
             .setContentIntent(openSettingsIntent(context))
