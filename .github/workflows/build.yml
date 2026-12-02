@@ -31,7 +31,7 @@ jobs:
         run: ./gradlew --console=plain :app:testDebugUnitTest :app:lintDebug
 
       # Signed release APK, only when the signing key is configured as repository secrets:
-      # JOURNAL_KEYSTORE_BASE64, JOURNAL_KEYSTORE_PASSWORD, JOURNAL_KEY_ALIAS, JOURNAL_KEY_PASSWORD
+      # JOURNAL_KEYSTORE_BASE64 and JOURNAL_KEYSTORE_PASSWORD (PKCS12: the key shares the store password).
       - name: Check for signing key
         id: key
         env:
@@ -42,8 +42,8 @@ jobs:
         if: steps.key.outputs.present == 'true'
         env:
           JOURNAL_KEYSTORE_PASSWORD: ${{ secrets.JOURNAL_KEYSTORE_PASSWORD }}
-          JOURNAL_KEY_ALIAS: ${{ secrets.JOURNAL_KEY_ALIAS }}
-          JOURNAL_KEY_PASSWORD: ${{ secrets.JOURNAL_KEY_PASSWORD }}
+          JOURNAL_KEY_ALIAS: dailyjournal
+          JOURNAL_KEY_PASSWORD: ${{ secrets.JOURNAL_KEYSTORE_PASSWORD }}
           JOURNAL_KEYSTORE_BASE64: ${{ secrets.JOURNAL_KEYSTORE_BASE64 }}
         run: |
           echo "$JOURNAL_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"

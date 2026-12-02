@@ -50,11 +50,13 @@ android {
 
     buildTypes {
         release {
+            resValue("string", "app_name", "Daily Journal")
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         debug {
             applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "Daily Journal (debug)")
         }
     }
 
@@ -66,6 +68,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 
     testOptions {

@@ -31,22 +31,24 @@ Requirements: JDK 21 and the Android SDK (platform `android-37.2`, build-tools `
 ./gradlew :app:assembleDebug                      # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The debug build has the application ID `io.github.justoplane.dailyjournal.debug`, so it installs
-next to the release build rather than over it.
+The debug build has the application ID `io.github.justoplane.dailyjournal.debug` and the name
+"Daily Journal (debug)", so it installs next to the release build rather than over it.
 
 ### Release signing
 
 The Google OAuth Android client is bound to the signing key's SHA-1, so every release APK must
 be signed with the same key. The key is never committed. It is supplied either by:
 
-- **GitHub Actions**: repository secrets `JOURNAL_KEYSTORE_BASE64`, `JOURNAL_KEYSTORE_PASSWORD`,
-  `JOURNAL_KEY_ALIAS`, `JOURNAL_KEY_PASSWORD`. Each push to `main` then builds a signed APK and
-  publishes it on the `latest` GitHub release.
+- **GitHub Actions**: repository secrets `JOURNAL_KEYSTORE_BASE64` (the `.jks` file, base64) and
+  `JOURNAL_KEYSTORE_PASSWORD`. The key alias is `dailyjournal` and the key shares the store
+  password. Each push to `main` then builds a signed APK and publishes it on the `latest`
+  GitHub release.
 - **Locally**: a `keystore.properties` file outside the repo (`storeFile`, `storePassword`,
   `keyAlias`, `keyPassword`), passed with `-PjournalKeystoreProps=/path/to/keystore.properties`.
 
 Print the SHA-1 for the OAuth client with
-`keytool -list -v -keystore release.jks -alias <alias>`.
+`keytool -list -v -keystore release.jks -alias dailyjournal`. The current release key's SHA-1 is
+`F0:78:A2:E4:61:AF:7A:9E:0D:E8:23:E0:77:72:73:2A:61:07:92:29`.
 
 ## One-time manual setup
 

@@ -82,7 +82,7 @@ object AudioRemuxer {
                 if (muxer == null || timeUs - chunkStartUs >= chunkUs) {
                     closeChunk()
                     currentFile = nameFor(chunkIndex++).also { it.delete() }
-                    muxer = MediaMuxer(currentFile!!.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+                    muxer = MediaMuxer(currentFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
                     muxTrack = muxer!!.addTrack(format)
                     muxer!!.start()
                     chunkStartUs = timeUs
