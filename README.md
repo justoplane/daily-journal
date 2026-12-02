@@ -55,9 +55,13 @@ Print the SHA-1 for the OAuth client with
 1. **OpenAI**: create an API key at platform.openai.com, add a payment method, and optionally
    set a low monthly budget.
 2. **Google Cloud project**: create a project and enable the Google Drive API.
-3. **OAuth consent screen**: user type External, add the `.../auth/drive` scope, then set the
-   publishing status to **In production** (in Testing, authorizations expire after 7 days).
-   Skip verification; the "unverified app" warning is expected.
+3. **Google Auth Platform** (formerly the OAuth consent screen): choose the **Personal** audience,
+   which lets only the account that created the project authorize the app, with no verification
+   and no "unverified app" screen. Create the project with the Google account whose Drive will
+   hold the journal. Add the `https://www.googleapis.com/auth/drive` scope under Data Access.
+   If Personal isn't offered: choose External, then **Publish app** so the status is
+   **In production**, not Testing, where authorizations expire after 7 days. Expect the
+   "unverified app" warning.
 4. **Android OAuth client**: type Android, package `io.github.justoplane.dailyjournal`, and the
    release key's SHA-1. (For the debug build, add a second client with package
    `io.github.justoplane.dailyjournal.debug` and the debug key's SHA-1.)
