@@ -4,6 +4,7 @@ import io.github.justoplane.dailyjournal.Graph
 import io.github.justoplane.dailyjournal.data.BlockedReason
 import io.github.justoplane.dailyjournal.pipeline.BlockedException
 import io.github.justoplane.dailyjournal.pipeline.EntryException
+import io.github.justoplane.dailyjournal.pipeline.ProgressRequestBody
 import io.github.justoplane.dailyjournal.pipeline.TransientException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -174,7 +175,14 @@ class DriveClient(
     }
 
     /** Resumable upload (one session, whole file) with app properties for idempotency. */
-    suspend fun uploadFile(file: File, name: String, mimeType: String, parentId: String, appProperties: Map<String, String>): DriveFile {
+    suspend fun uploadFile(
+        file: File,
+        name: String,
+        mimeType: String,
+        parentId: String,
+        appProperties: Map<String, String>,
+        onProgress: ((written: Long, total: Long) -> Unit)? = null,
+    ): DriveFile {
         val meta = buildJsonObject {
             put("name", name)
             put("mimeType", mimeType)
@@ -192,7 +200,8 @@ class DriveClient(
                 .post(meta.toString().toRequestBody(JSON))
         }.use { it.header("Location") } ?: throw TransientException("Drive upload: no session URI")
         val text = send("upload") {
-            it.url(session).put(file.asRequestBody(mimeType.toMediaType()))
+            val body = file.asRequestBody(mimeType.toMediaType())
+            it.url(session).put(if (onProgress != null) ProgressRequestBody(body, onProgress) else body)
         }.use { withContext(Dispatchers.IO) { it.body.string() } }
         return json.decodeFromString(DriveFile.serializer(), text)
     }

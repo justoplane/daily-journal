@@ -14,7 +14,16 @@ import io.github.justoplane.dailyjournal.notify.Notifications
 import io.github.justoplane.dailyjournal.notify.ReminderScheduler
 import io.github.justoplane.dailyjournal.pipeline.Pipeline
 import io.github.justoplane.dailyjournal.record.RecordingService
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import io.github.justoplane.dailyjournal.pipeline.ProgressTracker
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -36,6 +45,34 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val pendingCount = dao.observePendingCount()
     val latestError = dao.observeLatestError()
     val recordingSince = RecordingService.recordingSince
+    val recent = dao.observeRecent(RECENT_LIMIT)
+    val progress = ProgressTracker.current
+
+    /** Plain-words state of the WorkManager queue (null when idle). */
+    val queueStatus: Flow<String?> = WorkManager.getInstance(app)
+        .getWorkInfosForUniqueWorkFlow(Pipeline.WORK_NAME)
+        .map(::describeQueue)
+
+    private fun describeQueue(infos: List<WorkInfo>): String? {
+        val active = infos.firstOrNull { it.state == WorkInfo.State.RUNNING }
+            ?: infos.firstOrNull { it.state == WorkInfo.State.ENQUEUED }
+            ?: infos.firstOrNull { it.state == WorkInfo.State.BLOCKED }
+            ?: return null
+        return when (active.state) {
+            WorkInfo.State.RUNNING -> "working"
+            WorkInfo.State.ENQUEUED -> {
+                val next = active.nextScheduleTimeMillis
+                if (active.runAttemptCount > 0 && next != Long.MAX_VALUE && next > System.currentTimeMillis()) {
+                    val at = Instant.ofEpochMilli(next).atZone(ZoneId.systemDefault())
+                        .format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+                    "will retry at $at (attempt ${active.runAttemptCount + 1})"
+                } else {
+                    "waiting for a network connection"
+                }
+            }
+            else -> "queued"
+        }
+    }
 
     private val _message = MutableStateFlow<String?>(null)
     /** One-line feedback for the last action (test key, connect, etc.). */
@@ -202,5 +239,6 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         private const val TAG = "SettingsViewModel"
+        private const val RECENT_LIMIT = 10
     }
 }

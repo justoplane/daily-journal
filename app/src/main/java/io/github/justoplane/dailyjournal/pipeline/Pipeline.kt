@@ -75,6 +75,8 @@ object Pipeline {
             } catch (e: TransientException) {
                 (dao.get(entry.id) ?: entry).let { dao.update(it.copy(lastError = e.message)) }
                 throw e
+            } finally {
+                ProgressTracker.clear()
             }
         }
         return appended
@@ -92,10 +94,12 @@ object Pipeline {
             dao.update(e)
         }
         if (e.state == EntryState.TRANSCRIBED) {
+            ProgressTracker.set(e.id, "Cleaning up the text")
             e = format(e)
             dao.update(e)
         }
         if (e.state == EntryState.FORMATTED) {
+            ProgressTracker.set(e.id, "Adding to journal.md")
             e = append(e)
             dao.update(e)
         }
@@ -110,6 +114,7 @@ object Pipeline {
         val m4a = m4aFile(context, entry)
         var e = entry
         if (!m4a.exists() || m4a.length() == 0L) {
+            ProgressTracker.set(entry.id, "Preparing audio")
             val src = File(entry.audioPath)
             if (!src.exists()) throw EntryException("Local audio file is missing: ${src.name}")
             val result = try {
@@ -125,10 +130,14 @@ object Pipeline {
     private suspend fun uploadAudio(context: Context, entry: Entry): Entry {
         val (m4a, e) = ensureM4a(context, entry)
         val drive = Graph.drive
+        ProgressTracker.set(e.id, "Uploading audio to Drive", 0f)
         val existing = drive.findByAppProperty(APP_PROP_ENTRY, e.id)
         val file = existing ?: run {
             val folder = audioFolder()
-            drive.uploadFile(m4a, audioFileName(e), "audio/mp4", folder, mapOf(APP_PROP_ENTRY to e.id))
+            drive.uploadFile(
+                m4a, audioFileName(e), "audio/mp4", folder, mapOf(APP_PROP_ENTRY to e.id),
+                onProgress = ProgressTracker.uploadReporter(e.id, "Uploading audio to Drive"),
+            )
         }
         val link = file.webViewLink ?: drive.getFile(file.id)?.webViewLink
             ?: "https://drive.google.com/file/d/${file.id}/view"
@@ -194,9 +203,15 @@ object Pipeline {
                 }
             } else listOf(m4a)
             val parts = mutableListOf<String>()
-            for (chunk in chunks) {
+            for ((i, chunk) in chunks.withIndex()) {
+                val label = if (chunks.size > 1) " (part ${i + 1} of ${chunks.size})" else ""
                 val previous = parts.lastOrNull()?.takeLast(Config.CHUNK_CONTEXT_CHARS)
-                parts += Graph.openAi.transcribe(chunk, previous).trim()
+                val upload = ProgressTracker.uploadReporter(e.id, "Sending audio to OpenAI$label")
+                parts += Graph.openAi.transcribe(chunk, previous) { written, total ->
+                    upload(written, total)
+                    // Once the audio is sent, the wait is for transcription itself.
+                    if (written >= total) ProgressTracker.set(e.id, "Transcribing$label")
+                }.trim()
             }
             val text = parts.filter { it.isNotEmpty() }.joinToString(" ")
             return e.copy(state = EntryState.TRANSCRIBED, rawTranscript = text, lastError = null)
@@ -246,7 +261,7 @@ object Pipeline {
             )
             drive.updateText(fileId, JournalDocument.insert(current, md), MARKDOWN_MIME)
         }
-        return e.copy(state = EntryState.APPENDED, lastError = null)
+        return e.copy(state = EntryState.APPENDED, lastError = null, appendedAt = System.currentTimeMillis())
     }
 
     const val APP_PROP_ENTRY = "entryId"

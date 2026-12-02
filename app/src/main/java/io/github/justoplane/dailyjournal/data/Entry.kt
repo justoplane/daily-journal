@@ -42,6 +42,8 @@ data class Entry(
     /** Set when the entry hit [io.github.justoplane.dailyjournal.Config.MAX_ENTRY_ATTEMPTS]
      *  entry-specific failures and is skipped until "Retry now". */
     val skipped: Boolean = false,
+    /** Epoch millis when the entry was added to journal.md. */
+    val appendedAt: Long? = null,
 ) {
     val zone: ZoneId get() = ZoneId.of(zoneId)
     val recordedTime: ZonedDateTime get() = Instant.ofEpochMilli(recordedAt).atZone(zone)

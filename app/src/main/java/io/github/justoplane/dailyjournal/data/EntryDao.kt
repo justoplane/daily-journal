@@ -55,4 +55,7 @@ interface EntryDao {
 
     @Query("SELECT * FROM entries ORDER BY recordedAt DESC LIMIT 1")
     fun observeLatest(): Flow<Entry?>
+
+    @Query("SELECT * FROM entries ORDER BY recordedAt DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<Entry>>
 }

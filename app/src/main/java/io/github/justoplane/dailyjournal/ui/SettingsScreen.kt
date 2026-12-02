@@ -90,8 +90,10 @@ fun SettingsScreen(vm: SettingsViewModel) {
     val context = LocalContext.current
     val snapshot by vm.snapshot.collectAsState(initial = null)
     val pending by vm.pendingCount.collectAsState(initial = 0)
-    val latestError by vm.latestError.collectAsState(initial = null)
     val recordingSince by vm.recordingSince.collectAsState()
+    val recent by vm.recent.collectAsState(initial = emptyList())
+    val progress by vm.progress.collectAsState()
+    val queueStatus by vm.queueStatus.collectAsState(initial = null)
     val message by vm.message.collectAsState()
     val keyTest by vm.keyTest.collectAsState()
 
@@ -215,16 +217,22 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     Button(onClick = { vm.recordNow() }, enabled = perms.microphone) { Text("Record now") }
                 }
                 Text("Entries waiting to process: $pending")
+                OutlinedButton(onClick = { vm.retryNow() }) { Text("Retry now") }
                 snapshot?.blocked?.let {
                     Text("Paused: ${it.message}", color = MaterialTheme.colorScheme.error)
                     snapshot?.blockedDetail?.takeIf { d -> d != it.message }?.let { d ->
                         Text(d, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                latestError?.lastError?.let {
-                    Text("Last error: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-                OutlinedButton(onClick = { vm.retryNow() }) { Text("Retry now") }
+            }
+
+            Section("Recent entries") {
+                ActivitySection(
+                    queueStatus = queueStatus,
+                    progress = progress,
+                    recent = recent,
+                    journalFileId = snapshot?.journalFileId,
+                )
             }
 
             Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelSmall)

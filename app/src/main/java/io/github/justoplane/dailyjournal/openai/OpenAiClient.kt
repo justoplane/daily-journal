@@ -5,6 +5,7 @@ import io.github.justoplane.dailyjournal.data.BlockedReason
 import io.github.justoplane.dailyjournal.pipeline.BlockedException
 import io.github.justoplane.dailyjournal.pipeline.EntryException
 import io.github.justoplane.dailyjournal.pipeline.FormattedEntry
+import io.github.justoplane.dailyjournal.pipeline.ProgressRequestBody
 import io.github.justoplane.dailyjournal.pipeline.TransientException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,13 +62,22 @@ class OpenAiClient(
      * Transcribes one audio file (≤ 25 MB). [previousText] is the tail of the previous
      * chunk, appended to the prompt for continuity across chunks.
      */
-    suspend fun transcribe(audio: File, previousText: String?): String = withContext(Dispatchers.IO) {
+    suspend fun transcribe(
+        audio: File,
+        previousText: String?,
+        onUploadProgress: ((written: Long, total: Long) -> Unit)? = null,
+    ): String = withContext(Dispatchers.IO) {
         val prompt = buildString {
             append(Config.TRANSCRIBE_PROMPT)
             if (!previousText.isNullOrBlank()) append("\n\nPrevious part of this entry: ").append(previousText)
         }
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-            .addFormDataPart("file", audio.name, audio.asRequestBody("audio/mp4".toMediaType()))
+            .addFormDataPart(
+                "file", audio.name,
+                audio.asRequestBody("audio/mp4".toMediaType()).let { body ->
+                    if (onUploadProgress != null) ProgressRequestBody(body, onUploadProgress) else body
+                },
+            )
             .addFormDataPart("model", Config.TRANSCRIBE_MODEL)
             .addFormDataPart("prompt", prompt)
             .addFormDataPart("response_format", "json")
