@@ -15,7 +15,6 @@ import androidx.core.content.ContextCompat
 import io.github.justoplane.dailyjournal.R
 import io.github.justoplane.dailyjournal.record.RecordingService
 import io.github.justoplane.dailyjournal.ui.MainActivity
-import java.time.LocalDate
 
 object Notifications {
     const val CHANNEL_REMINDER = "reminder"
@@ -104,12 +103,16 @@ object Notifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-    fun showReminder(context: Context, forDate: LocalDate) {
+    /**
+     * Posts the daily reminder. [firedAt] is when this reminder was due; dismissing it re-posts
+     * it until an entry is recorded after that. [alert] is false for silent re-posts.
+     */
+    fun showReminder(context: Context, firedAt: Long, alert: Boolean) {
         val dismissed = PendingIntent.getBroadcast(
             context, REQ_DISMISS,
             Intent(context, ReminderReceiver::class.java)
                 .setAction(ReminderReceiver.ACTION_DISMISSED)
-                .putExtra(ReminderReceiver.EXTRA_DATE, forDate.toString()),
+                .putExtra(ReminderReceiver.EXTRA_FIRED_AT, firedAt),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, CHANNEL_REMINDER)
@@ -121,11 +124,13 @@ object Notifications {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setOnlyAlertOnce(true)
+            .setSilent(!alert)
             .setContentIntent(openSettingsIntent(context))
             .setDeleteIntent(dismissed)
             .addAction(R.drawable.ic_notification, "Record", recordIntent(context))
             .build()
+        // Cancel first so a new day's reminder alerts even if yesterday's is still showing.
+        if (alert) cancel(context, ID_REMINDER)
         post(context, ID_REMINDER, n)
     }
 

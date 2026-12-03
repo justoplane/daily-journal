@@ -27,8 +27,8 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE state NOT IN ('RECORDING', 'APPENDED') ORDER BY recordedAt ASC")
     suspend fun pending(): List<Entry>
 
-    @Query("SELECT COUNT(*) FROM entries WHERE localDate = :date")
-    suspend fun countOnDate(date: String): Int
+    @Query("SELECT COUNT(*) FROM entries WHERE recordedAt >= :since")
+    suspend fun countRecordedSince(since: Long): Int
 
     /** Entries on the same local date that were recorded before [recordedAt]. */
     @Query("SELECT COUNT(*) FROM entries WHERE localDate = :date AND recordedAt < :recordedAt")

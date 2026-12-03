@@ -55,6 +55,13 @@ object Config {
      *  entry is skipped so it cannot block newer entries forever. */
     const val MAX_ENTRY_ATTEMPTS = 5
 
+    /**
+     * The daily reminder always fires. Swiping it away re-posts it unless an entry was recorded
+     * after it appeared, or within this many minutes before it (so an entry made just before
+     * reminder time lets you dismiss it).
+     */
+    const val REMINDER_GRACE_MINUTES = 60L
+
     // --- Defaults ------------------------------------------------------------------------
     const val DEFAULT_REMINDER_HOUR = 21
     const val DEFAULT_REMINDER_MINUTE = 30

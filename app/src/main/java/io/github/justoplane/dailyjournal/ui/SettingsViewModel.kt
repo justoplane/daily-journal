@@ -235,7 +235,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun recordNow() = RecordingService.start(getApplication())
     fun stopRecording() = RecordingService.stop(getApplication())
 
-    fun showTestReminder() = Notifications.showReminder(getApplication(), java.time.LocalDate.now())
+    fun showTestReminder() = Notifications.showReminder(getApplication(), System.currentTimeMillis(), alert = true)
 
     companion object {
         private const val TAG = "SettingsViewModel"

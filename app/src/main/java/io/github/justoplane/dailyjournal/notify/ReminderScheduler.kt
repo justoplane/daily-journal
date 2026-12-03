@@ -6,8 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import io.github.justoplane.dailyjournal.Config
 import io.github.justoplane.dailyjournal.Graph
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -55,18 +55,21 @@ object ReminderScheduler {
     }
 
     /**
-     * Posts today's reminder if its time has passed and no entry has been recorded today.
-     * Used after reboot or an app update, when the notification may have been lost.
+     * Restores today's reminder if its time has passed and nothing was recorded since. Used
+     * after a reboot or app update (which can drop notifications) and after an empty recording.
      */
     suspend fun catchUp(context: Context) {
         val s = Graph.settings.current()
         val now = ZonedDateTime.now(ZoneId.systemDefault())
-        val today = now.toLocalDate()
-        if (reminderTimePassedToday(now, s.reminderHour, s.reminderMinute) && !entryRecordedOn(today)) {
-            Notifications.showReminder(context, today)
-        }
+        if (!reminderTimePassedToday(now, s.reminderHour, s.reminderMinute)) return
+        val dueAt = now.toLocalDate().atTime(LocalTime.of(s.reminderHour, s.reminderMinute))
+            .atZone(now.zone).toInstant().toEpochMilli()
+        if (!entryRecordedFor(dueAt)) Notifications.showReminder(context, dueAt, alert = false)
     }
 
-    suspend fun entryRecordedOn(date: LocalDate): Boolean =
-        Graph.db.entries().countOnDate(date.toString()) > 0
+    /** Whether an entry answers the reminder that was due at [dueAt]. */
+    suspend fun entryRecordedFor(dueAt: Long): Boolean =
+        Graph.db.entries().countRecordedSince(answerWindowStart(dueAt)) > 0
+
+    fun answerWindowStart(dueAt: Long): Long = dueAt - Config.REMINDER_GRACE_MINUTES * 60_000L
 }
