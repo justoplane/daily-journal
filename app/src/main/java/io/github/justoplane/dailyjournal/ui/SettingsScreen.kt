@@ -217,7 +217,10 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     Button(onClick = { vm.recordNow() }, enabled = perms.microphone) { Text("Record now") }
                 }
                 Text("Entries waiting to process: $pending")
-                OutlinedButton(onClick = { vm.retryNow() }) { Text("Retry now") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { vm.retryNow() }) { Text("Retry now") }
+                    OutlinedButton(onClick = { vm.clearNotifications() }) { Text("Clear notifications") }
+                }
                 snapshot?.blocked?.let {
                     Text("Paused: ${it.message}", color = MaterialTheme.colorScheme.error)
                     snapshot?.blockedDetail?.takeIf { d -> d != it.message }?.let { d ->

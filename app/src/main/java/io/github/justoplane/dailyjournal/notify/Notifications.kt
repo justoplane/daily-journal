@@ -81,6 +81,17 @@ object Notifications {
 
     fun cancel(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(id)
 
+    /**
+     * Clears every notification the app has posted, except the recording notification while a
+     * recording is running (Android keeps it for as long as the microphone is in use).
+     * Cancelling from the app does not fire the reminder's delete intent, so the reminder
+     * stays away until the next day's reminder time.
+     */
+    fun clearAll(context: Context, recording: Boolean) {
+        listOf(ID_REMINDER, ID_SAVED, ID_ADDED, ID_ERROR).forEach { cancel(context, it) }
+        if (!recording) cancel(context, ID_RECORDING)
+    }
+
     private fun openSettingsIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context, REQ_OPEN,

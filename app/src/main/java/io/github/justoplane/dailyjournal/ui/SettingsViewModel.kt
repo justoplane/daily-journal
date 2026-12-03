@@ -235,6 +235,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun recordNow() = RecordingService.start(getApplication())
     fun stopRecording() = RecordingService.stop(getApplication())
 
+    fun clearNotifications() = viewModelScope.launch {
+        Notifications.clearAll(getApplication(), recording = RecordingService.isRecording)
+        val s = settings.current()
+        _message.value = "Notifications cleared. The next reminder comes at %d:%02d.".format(s.reminderHour, s.reminderMinute) +
+            if (RecordingService.isRecording) " The recording notification stays until you stop recording." else ""
+    }
+
     fun showTestReminder() = Notifications.showReminder(getApplication(), System.currentTimeMillis(), alert = true)
 
     companion object {
